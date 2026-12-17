@@ -1,38 +1,38 @@
 #!/bin/bash
 set -e
 export LC_ALL=C
-S=/usr/share/patates; mkdir -p $S
+S=/usr/share/potato; mkdir -p $S
 
 # identity
 dpkg-divert --add --rename --divert /usr/lib/os-release.ubuntu /usr/lib/os-release
 cat > /usr/lib/os-release <<X
-PRETTY_NAME="Patates 1.0 (Kumpir)"
-NAME="Patates"
-VERSION_ID="1.0"
-VERSION="1.0 (Kumpir)"
+PRETTY_NAME="Potato @VERSION@ (Kumpir)"
+NAME="Potato"
+VERSION_ID="@VERSION@"
+VERSION="@VERSION@ (Kumpir)"
 VERSION_CODENAME=noble
-ID=patates
+ID=potato
 ID_LIKE="ubuntu debian"
 UBUNTU_CODENAME=noble
-LOGO=patates
+LOGO=potato
 X
 cat > /etc/lsb-release <<X
-DISTRIB_ID=Patates
-DISTRIB_RELEASE=1.0
+DISTRIB_ID=Potato
+DISTRIB_RELEASE=@VERSION@
 DISTRIB_CODENAME=noble
-DISTRIB_DESCRIPTION="Patates 1.0 (Kumpir)"
+DISTRIB_DESCRIPTION="Potato @VERSION@ (Kumpir)"
 X
-printf 'Patates 1.0 \\n \\l\n\n' > /etc/issue
-echo patates > /etc/hostname
-printf '127.0.0.1 localhost\n127.0.1.1 patates\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
+printf 'Potato @VERSION@ \\n \\l\n\n' > /etc/issue
+echo potato > /etc/hostname
+printf '127.0.0.1 localhost\n127.0.1.1 potato\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
 rm -f /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news
-echo 'GRUB_DISTRIBUTOR="Patates"' > /etc/default/grub.d/99-patates.cfg
+echo 'GRUB_DISTRIBUTOR="Potato"' > /etc/default/grub.d/99-potato.cfg
 cat > /etc/casper.conf <<X
-export USERNAME="patates"
-export USERFULLNAME="Patates Live"
-export HOST="patates"
+export USERNAME="potato"
+export USERFULLNAME="Potato Live"
+export HOST="potato"
 export BUILD_SYSTEM="Ubuntu"
-export FLAVOUR="Patates"
+export FLAVOUR="Potato"
 X
 
 # network: let NetworkManager handle everything
@@ -53,9 +53,9 @@ cat > $S/ascii.txt <<'X'
    \    .    .    /
     '.          .'
       '-......-'
-     P A T A T E S
+       P O T A T O
 X
-printf "alias neofetch='neofetch --ascii /usr/share/patates/ascii.txt --ascii_colors 3'\n" >> /etc/skel/.bashrc
+printf "alias neofetch='neofetch --ascii /usr/share/potato/ascii.txt --ascii_colors 3'\n" >> /etc/skel/.bashrc
 
 # desktop defaults
 X=/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml; mkdir -p $X
@@ -68,44 +68,13 @@ cat > $X/xsettings.xml <<X
   </property>
 </channel>
 X
-cat > $S/first-login.sh <<'X'
-#!/bin/sh
-W=/usr/share/patates/wallpaper.png
-if [ ! -e "$HOME/.config/.patates-wallpaper" ]; then
-  sleep 4
-  for m in $(xrandr | awk '/ connected/{print $1}'); do
-    for w in 0 1 2 3; do
-      p=/backdrop/screen0/monitor$m/workspace$w
-      xfconf-query -c xfce4-desktop -p $p/last-image -n -t string -s $W
-      xfconf-query -c xfce4-desktop -p $p/image-style -n -t int -s 5
-    done
-  done
-  xfdesktop --reload
-  touch "$HOME/.config/.patates-wallpaper"
-fi
-if grep -q boot=casper /proc/cmdline; then
-  D=$(xdg-user-dir DESKTOP); mkdir -p "$D"
-  F="$D/install-patates.desktop"
-  cp /usr/share/patates/install-patates.desktop "$F"; chmod +x "$F"
-  gio set -t string "$F" metadata::xfce-exe-checksum "$(sha256sum "$F" | cut -d' ' -f1)"
-fi
-X
-chmod +x $S/first-login.sh
-cat > /etc/xdg/autostart/patates-first-login.desktop <<X
+cat > $S/install-potato.desktop <<X
 [Desktop Entry]
 Type=Application
-Name=Patates setup
-Exec=/usr/share/patates/first-login.sh
-OnlyShowIn=XFCE;
-NoDisplay=true
-X
-cat > $S/install-patates.desktop <<X
-[Desktop Entry]
-Type=Application
-Name=Install Patates
-Comment=Install Patates to your disk
+Name=Install Potato
+Comment=Install Potato to your disk
 Exec=sudo -E calamares
-Icon=/usr/share/patates/logo.png
+Icon=/usr/share/potato/logo.png
 Terminal=false
 Categories=System;
 X
@@ -113,7 +82,7 @@ rm -f /usr/share/applications/calamares.desktop
 
 # greeter
 mkdir -p /etc/lightdm/lightdm-gtk-greeter.conf.d
-cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/99-patates.conf <<X
+cat > /etc/lightdm/lightdm-gtk-greeter.conf.d/99-potato.conf <<X
 [greeter]
 background=$S/wallpaper.png
 theme-name=Arc-Dark
@@ -121,16 +90,26 @@ icon-theme-name=Papirus-Dark
 X
 
 # calamares
-C=/etc/calamares; mkdir -p $C/modules $C/branding/patates
+C=/etc/calamares; mkdir -p $C/modules $C/branding/potato
 cat > $C/settings.conf <<X
 ---
-modules-search: [ local ]
+modules-search: [ local, /usr/share/potato-installer/modules ]
 instances:
-- id: cleanup
-  module: shellprocess
-  config: shellprocess-cleanup.conf
+- { id: browser,  module: packagechooser, config: packagechooser-browser.conf }
+- { id: potatomc, module: packagechooser, config: packagechooser-potatomc.conf }
+- { id: tools,    module: packagechooser, config: packagechooser-tools.conf }
+- { id: cleanup,  module: shellprocess,   config: shellprocess-cleanup.conf }
 sequence:
-- show: [ welcome, locale, keyboard, partition, users, summary ]
+- show:
+  - welcome
+  - packagechooser@browser
+  - packagechooser@potatomc
+  - packagechooser@tools
+  - locale
+  - keyboard
+  - partition
+  - users
+  - summary
 - exec:
   - partition
   - mount
@@ -146,17 +125,102 @@ sequence:
   - hwclock
   - services-systemd
   - packages
+  - potatoextras
   - shellprocess@cleanup
   - initramfs
   - grubcfg
   - bootloader
   - umount
 - show: [ finished ]
-branding: patates
+branding: potato
 prompt-install: true
 dont-chroot: false
 X
 M=$C/modules
+cat > $M/mount.conf <<X
+---
+extraMounts:
+  - { device: proc, fs: proc, mountPoint: /proc }
+  - { device: sys, fs: sysfs, mountPoint: /sys }
+  - { device: /dev, mountPoint: /dev, options: [ bind ] }
+  - { device: tmpfs, fs: tmpfs, mountPoint: /run }
+  - { device: /run/udev, mountPoint: /run/udev, options: [ bind ] }
+  - { device: efivarfs, fs: efivarfs, mountPoint: /sys/firmware/efi/efivars, efi: true }
+btrfsSubvolumes:
+  - { mountPoint: /, subvolume: /@ }
+  - { mountPoint: /home, subvolume: /@home }
+mountOptions:
+  - { filesystem: default, options: [ defaults ] }
+  - { filesystem: efi, options: [ defaults, umask=0077 ] }
+  - { filesystem: btrfs, options: [ defaults, "compress=zstd:1" ] }
+X
+cat > $M/machineid.conf <<X
+---
+systemd: true
+dbus: true
+dbus-symlink: true
+X
+cat > $M/packagechooser-browser.conf <<X
+---
+mode: required
+method: legacy
+default: firefox
+labels:
+  step: "Browser"
+items:
+  - id: firefox
+    name: "Firefox"
+    description: "Which browser would you prefer? Firefox, by Mozilla. Downloaded from Mozilla during the install, so connect to the internet."
+    screenshot: "/usr/share/potato-installer/img/firefox.png"
+  - id: opera
+    name: "Opera"
+    description: "Which browser would you prefer? Opera. Downloaded from Opera during the install, so connect to the internet."
+    screenshot: "/usr/share/potato-installer/img/opera.png"
+  - id: chrome
+    name: "Google Chrome"
+    description: "Which browser would you prefer? Google Chrome. Downloaded from Google during the install, so connect to the internet."
+    screenshot: "/usr/share/potato-installer/img/chrome.png"
+X
+cat > $M/packagechooser-potatomc.conf <<X
+---
+mode: required
+method: legacy
+default: yes-potatomc
+labels:
+  step: "PotatoMC"
+items:
+  - id: yes-potatomc
+    name: "Yes, install PotatoMC"
+    description: "Install our free Minecraft launcher PotatoMC? It is based on Prism Launcher. You sign in with the Microsoft account that owns Minecraft."
+    screenshot: "/usr/share/potato-installer/img/yes.png"
+  - id: no-potatomc
+    name: "No thanks"
+    description: "PotatoMC will not be installed."
+    screenshot: "/usr/share/potato-installer/img/no.png"
+X
+cat > $M/packagechooser-tools.conf <<X
+---
+mode: optionalmultiple
+method: legacy
+labels:
+  step: "Tools"
+items:
+  - id: ""
+    name: "Install these tools?"
+    description: "Click the ones you want (Ctrl+click for several), or just press Next to skip."
+  - id: wine
+    name: "Wine"
+    description: "Install these tools? Select any you want (Ctrl+click for several), or none. Wine runs Windows programs."
+    screenshot: "/usr/share/potato-installer/img/wine.png"
+  - id: lutris
+    name: "Lutris"
+    description: "Install these tools? Select any you want (Ctrl+click for several), or none. Lutris manages and runs games."
+    screenshot: "/usr/share/potato-installer/img/lutris.png"
+  - id: virtualbox
+    name: "VirtualBox"
+    description: "Install these tools? Select any you want (Ctrl+click for several), or none. VirtualBox runs virtual machines."
+    screenshot: "/usr/share/potato-installer/img/virtualbox.png"
+X
 cat > $M/welcome.conf <<X
 ---
 showSupportUrl: false
@@ -235,7 +299,7 @@ cat > $M/shellprocess-cleanup.conf <<X
 dontChroot: false
 timeout: 120
 script:
-  - "-rm -f /etc/xdg/autostart/patates-first-login.desktop.live /usr/share/patates/install-patates.desktop"
+  - "-rm -rf /usr/share/potato-installer"
   - "-rm -rf /etc/calamares"
 X
 cat > $M/initramfs.conf <<X
@@ -262,7 +326,7 @@ grubMkconfig: "grub-mkconfig"
 grubCfg: "/boot/grub/grub.cfg"
 grubProbe: "grub-probe"
 efiBootMgr: "efibootmgr"
-efiBootloaderId: "Patates"
+efiBootloaderId: "Potato"
 installEFIFallback: true
 X
 cat > $M/finished.conf <<X
@@ -270,19 +334,19 @@ cat > $M/finished.conf <<X
 restartNowMode: user-unchecked
 restartNowCommand: "systemctl reboot"
 X
-B=$C/branding/patates
+B=$C/branding/potato
 cat > $B/branding.desc <<X
 ---
-componentName: patates
+componentName: potato
 welcomeStyleCalamares: false
 strings:
-  productName:         Patates
-  shortProductName:    Patates
-  version:             1.0
-  shortVersion:        1.0
-  versionedName:       Patates 1.0
-  shortVersionedName:  Patates 1.0
-  bootloaderEntryName: Patates
+  productName:         Potato
+  shortProductName:    Potato
+  version:             @VERSION@
+  shortVersion:        @VERSION@
+  versionedName:       Potato @VERSION@
+  shortVersionedName:  Potato @VERSION@
+  bootloaderEntryName: Potato
 images:
   productLogo:    "logo.png"
   productIcon:    "logo.png"
@@ -304,7 +368,7 @@ Presentation {
         Text {
             anchors.centerIn: parent; color: "#f6e7c1"; font.pixelSize: 28
             horizontalAlignment: Text.AlignHCenter
-            text: "Patates is being planted...\n\nThis takes a few minutes."
+            text: "Potato is being planted...\n\nThis takes a few minutes."
         }
     }
 }

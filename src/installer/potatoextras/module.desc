@@ -1,0 +1,5 @@
+---
+type: "job"
+name: "potatoextras"
+interface: "python"
+script: "main.py"

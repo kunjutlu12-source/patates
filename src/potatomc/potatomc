@@ -1,0 +1,16 @@
+#!/bin/sh
+# PotatoMC: Prism Launcher with its own data folder and the Potato background.
+# The background lives outside the Prism files, so a new Prism version doesn't touch it.
+D="${XDG_DATA_HOME:-$HOME/.local/share}/PotatoMC"
+mkdir -p "$D/catpacks"
+cp -f /usr/share/potatomc/potato.png "$D/catpacks/potato.png"
+C="$D/prismlauncher.cfg"
+[ -s "$C" ] || printf '[General]\n' > "$C"
+grep -q '^\[General\]' "$C" || sed -i '1i [General]' "$C"
+add() { grep -q "^$1=" "$C" || sed -i "/^\[General\]/a $1=$2" "$C"; }
+add BackgroundCat potato
+add TheCat true
+add CatFit fill
+add CatOpacity 35
+add AutomaticJavaDownload true
+exec /opt/potatomc/AppRun -d "$D" "$@"

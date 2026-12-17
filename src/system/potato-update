@@ -1,0 +1,39 @@
+#!/bin/bash
+# Potato Update: compares the installed version with the latest GitHub release and,
+# if there is a newer one, downloads its ISO, verifies it and upgrades in place.
+set -euo pipefail
+URL=${POTATO_URL:-https://github.com/@REPO@/releases/latest/download}
+CUR=$(cat /usr/share/potato/version)
+fetch() { curl -fL --retry 3 --connect-timeout 15 "$@"; }
+NEW=$(fetch -sS "$URL/version.txt" | tr -d '[:space:]') || { echo "Could not reach the update server. Check your internet."; exit 1; }
+[[ $NEW =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "The update server returned an invalid version."; exit 1; }
+newer() { dpkg --compare-versions "$NEW" gt "$CUR"; }
+if [ "${1:-}" = --check ]; then newer && { echo "$NEW"; exit 0; }; exit 2; fi
+if ! newer; then echo "Potato $CUR is up to date."; exit 0; fi
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+grep -q boot=casper /proc/cmdline && { echo "Install Potato first. The live session can't be updated."; exit 1; }
+D=/var/cache/potato-update; mkdir -p "$D"
+[ "$(df -Pk "$D" | awk 'NR==2{print $4}')" -gt 5000000 ] || { echo "You need about 5 GB of free space to update."; exit 1; }
+echo "Potato $CUR -> $NEW. Downloading..."
+ISO="$D/Potato-$NEW.iso"
+fetch -o "$ISO" "$URL/Potato-amd64.iso"
+WANT=$(fetch -sS "$URL/Potato-amd64.iso.sha256" | awk '{print $1}')
+if [ "$(sha256sum "$ISO" | awk '{print $1}')" != "$WANT" ]; then
+  rm -f "$ISO"; echo "Download is damaged. Nothing was changed. Try again."; exit 1
+fi
+rm -rf "$D/iso"; mkdir "$D/iso"
+bsdtar -xf "$ISO" -C "$D/iso" potato
+[ "$(cat "$D/iso/potato/version")" = "$NEW" ] || { echo "ISO version doesn't match. Nothing was changed."; exit 1; }
+rm -rf "$D/debs"; mkdir "$D/debs"
+cp "$D"/iso/potato/potato-system_*.deb "$D/debs/"
+if dpkg-query -W -f='${Status}' potatomc 2>/dev/null | grep -q 'ok installed'; then
+  cp "$D"/iso/potato/potatomc_*.deb "$D/debs/" 2>/dev/null || true
+fi
+rm -rf "$D/iso"; rm -f "$ISO"
+export DEBIAN_FRONTEND=noninteractive
+O=(-y -o DPkg::Lock::Timeout=120 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+apt-get update
+apt-get "${O[@]}" --no-remove upgrade --with-new-pkgs
+apt-get "${O[@]}" --no-remove install "$D"/debs/*.deb
+rm -rf "$D/debs"
+echo; echo "Done. You are on Potato $(cat /usr/share/potato/version). Restart when you like."

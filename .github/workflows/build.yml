@@ -1,38 +1,49 @@
-name: Build Patates ISO
+name: Build Potato ISO
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['build.sh', 'src/**', '.github/workflows/build.yml']
+    paths: ['VERSION', 'build.sh', 'src/**', '.github/workflows/build.yml']
 permissions:
   contents: write
-concurrency: patates-iso
+concurrency:
+  group: potato-iso
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       # plain clone: actions/checkout can't read SHA-256 repositories
       - name: Get source
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           gh auth setup-git
           git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" .
-      - name: Build ISO
-        run: sudo ./build.sh
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Get Prism Launcher
         run: |
-          cd /build
-          F=Patates-1.0-amd64.iso
-          test "$(stat -c %s $F)" -lt 2147483648
-          sha256sum $F > $F.sha256
-          if gh release view v1.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload v1.0 $F $F.sha256 --clobber -R "$GITHUB_REPOSITORY"
+          mkdir dl
+          gh release download -R PrismLauncher/PrismLauncher -p 'PrismLauncher-Linux-x86_64.AppImage' -O dl/prism.AppImage
+      - name: Build ISO
+        run: sudo --preserve-env=GITHUB_REPOSITORY ./build.sh
+      - name: Test browsers and PotatoMC
+        run: sudo ./src/test.sh
+      - name: Publish release
+        run: |
+          V=$(cat VERSION)
+          mkdir out
+          sudo mv /build/Potato-amd64.iso out/
+          sudo cp /build/debs/potatomc_*.deb out/
+          sudo chown -R "$(id -u):$(id -g)" out
+          cd out
+          test "$(stat -c %s Potato-amd64.iso)" -lt 2147483648
+          sha256sum Potato-amd64.iso > Potato-amd64.iso.sha256
+          echo "$V" > version.txt
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "v$V" * --clobber -R "$GITHUB_REPOSITORY"
           else
-            gh release create v1.0 $F $F.sha256 -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "Patates 1.0 (Kumpir)" \
-              --notes "Installable live ISO, based on Ubuntu 24.04 LTS. UEFI and BIOS. Turn Secure Boot off."
+            gh release create "v$V" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "Potato $V (Kumpir)" \
+              --notes "Download Potato-amd64.iso. Based on Ubuntu 24.04 LTS, UEFI and BIOS. Turn Secure Boot off."
           fi

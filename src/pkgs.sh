@@ -22,4 +22,4 @@ apt-get install -y linux-generic linux-firmware initramfs-tools casper \
   epiphany-browser mousepad ristretto atril xarchiver gnome-disk-utility gvfs-backends gvfs-fuse \
   arc-theme papirus-icon-theme fonts-dejavu fonts-noto-core fonts-noto-color-emoji \
   software-properties-gtk synaptic policykit-1-gnome \
-  nano vim-tiny curl wget git htop neofetch less man-db bash-completion ca-certificates
+  zenity libnotify-bin libarchive-tools nano vim-tiny curl gnupg wget git htop neofetch less man-db bash-completion ca-certificates

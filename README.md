@@ -1,11 +1,15 @@
-# Patates 🥔
+# Potato 🥔
 
-A Linux distribution based on Ubuntu 24.04 LTS, with XFCE and the Calamares installer.
+A Linux distribution based on Ubuntu 24.04 LTS, with XFCE.
 
-**Download:** [Patates-1.0-amd64.iso](../../releases/download/v1.0/Patates-1.0-amd64.iso)
+**Download:** [Potato-amd64.iso](../../releases/latest/download/Potato-amd64.iso)
 
-- 64-bit x86, UEFI and legacy BIOS
-- Turn Secure Boot off
-- 4 GB RAM and 25 GB disk recommended
+- Installer asks which browser you want (Firefox, Opera, Google Chrome)
+- Optional PotatoMC, a Minecraft launcher based on [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) (GPL-3.0)
+- Optional Wine, Lutris, VirtualBox
+- Potato Update upgrades the system from this repo's releases
 
-Build it yourself on Ubuntu 24.04: `sudo ./build.sh`
+64-bit x86, UEFI and legacy BIOS. Turn Secure Boot off. 4 GB RAM and 25 GB disk recommended.
+
+## Releasing an update
+Change the number in `VERSION` (for example `1.1` to `1.2`) and push. GitHub builds, tests and publishes it, and installed systems will offer the update.

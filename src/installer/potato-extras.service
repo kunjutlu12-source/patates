@@ -1,0 +1,13 @@
+[Unit]
+Description=Finish installing apps picked in the Potato installer
+ConditionPathExists=/var/lib/potato/choices
+ConditionKernelCommandLine=!boot=casper
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/potato-extras/run
+
+[Install]
+WantedBy=multi-user.target

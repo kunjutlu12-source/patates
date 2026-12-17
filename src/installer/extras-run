@@ -1,0 +1,43 @@
+#!/bin/bash
+# Installs what was picked in the installer. Safe to re-run; anything that fails is retried on next boot.
+exec > >(tee -a /var/log/potato-extras.log) 2>&1
+F=/var/lib/potato/choices
+[ -f $F ] || exit 0
+export DEBIAN_FRONTEND=noninteractive
+O=(-y -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3)
+get() { curl -fsSL --retry 3 --connect-timeout 15 "$@"; }
+has() { grep -qx "$1" $F; }
+done_with() { sed -i "/^$1\$/d" $F; }
+has no-potatomc && { apt-get "${O[@]}" purge potatomc && done_with no-potatomc; }
+has yes-potatomc && done_with yes-potatomc
+apt-get "${O[@]}" update
+install -d /etc/apt/keyrings
+if has firefox; then
+  get https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc &&
+  echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" > /etc/apt/sources.list.d/mozilla.list &&
+  printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla &&
+  apt-get "${O[@]}" update && apt-get "${O[@]}" install firefox && done_with firefox
+fi
+if has chrome; then
+  t=$(mktemp -d); chmod 755 $t
+  get https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o $t/chrome.deb &&
+  apt-get "${O[@]}" install $t/chrome.deb && done_with chrome
+  rm -rf $t
+fi
+if has opera; then
+  echo "opera-stable opera-stable/add-deb-source boolean true" | debconf-set-selections
+  get https://deb.opera.com/archive.key | gpg --dearmor --yes -o /etc/apt/keyrings/opera.gpg &&
+  echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/opera.gpg] https://deb.opera.com/opera-stable/ stable non-free" > /etc/apt/sources.list.d/opera-potato.list &&
+  apt-get "${O[@]}" update && apt-get "${O[@]}" install opera-stable && done_with opera
+  # opera's package adds its own source; keep only one
+  [ -f /etc/apt/sources.list.d/opera-stable.list ] && rm -f /etc/apt/sources.list.d/opera-potato.list
+fi
+has wine && { apt-get "${O[@]}" install wine && done_with wine; }
+has lutris && { apt-get "${O[@]}" install lutris && done_with lutris; }
+if has virtualbox; then
+  apt-get "${O[@]}" install virtualbox virtualbox-dkms && {
+    for u in $(awk -F: '$3>=1000 && $3<60000{print $1}' /etc/passwd); do usermod -aG vboxusers "$u"; done
+    done_with virtualbox; }
+fi
+if ! grep -q . $F; then rm -f $F; fi
+exit 0
