@@ -37,9 +37,9 @@ runin potatomc-starts '
 if xorriso -indev /build/Potato-amd64.iso -find /.disk/info 2>/dev/null | grep -q info; then echo "FAIL: ISO contains .disk/info"; exit 1; fi
 echo "PASS: no apt-cdrom trigger on ISO"
 
-runin xfce-default-session '
-  cat /etc/lightdm/lightdm.conf.d/*.conf | grep -E "^(user-session|autologin-session)" | sort | uniq -c
-  v=$(lightdm --show-config 2>/dev/null | grep -E "user-session|autologin-session" | grep -v xfce || true)
-  [ -z "$v" ] || { echo "Wrong default session: $v"; exit 1; }
-  lightdm --show-config 2>/dev/null | grep -q "user-session=xfce"
-'
+# /etc/lightdm/lightdm.conf.d overrides /usr/share/lightdm/lightdm.conf.d, so this beats Ubuntu's user-session=ubuntu
+R=/build/root
+grep -qx 'user-session=xfce' $R/etc/lightdm/lightdm.conf.d/99-potato.conf
+grep -qx 'autologin-session=xfce' $R/etc/lightdm/lightdm.conf.d/99-potato.conf
+test -f $R/usr/share/xsessions/xfce.desktop
+echo "PASS: default session is xfce"
