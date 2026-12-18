@@ -33,6 +33,9 @@ for off,col in ((8,'#0f0a06'),(0,'#f0dfae')):
                 if v=='1': b.append(f'<rect x="{x+i*p+off}" y="{650+j*p+off}" width="{p}" height="{p}" fill="{col}"/>')
         x+=(len(F[c][0])+1)*p
 write('wall.svg', ''.join(b)+'</svg>')
+write('splash-logo.svg', f'<svg {ns} width="192" height="192">{potato(-6,-6,12)}</svg>')
+for n,c in (('track','#4a4a4a'),('fill','#ffffff')):
+    write(f'splash-{n}.svg', f'<svg {ns} width="260" height="6"><rect width="260" height="6" fill="{c}"/></svg>')
 def card(name, title, color):
     write(f'opt-{name}.svg', f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270"><rect width="480" height="270" fill="#2f343f"/><rect y="262" width="480" height="8" fill="{color}"/><text x="240" y="152" font-family="DejaVu Sans" font-size="48" fill="#eceff4" text-anchor="middle">{title}</text></svg>')
 for a in [('firefox','Firefox','#ff7139'),('opera','Opera','#ff1b2d'),('chrome','Google Chrome','#4285f4'),('yes','PotatoMC','#5b8a35'),('no','No thanks','#6b7280'),('wine','Wine','#8b1e3f'),('lutris','Lutris','#ff9900'),('virtualbox','VirtualBox','#2f61b4')]:

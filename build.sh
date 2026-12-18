@@ -4,7 +4,7 @@
 set -euxo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 export VERSION=$(cat "$HERE/VERSION")
-REPO=${GITHUB_REPOSITORY:-kunjutlu12-source/patates}
+REPO=${GITHUB_REPOSITORY:-kunjutlu12-source/Potato}
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools librsvg2-bin fonts-dejavu-core
@@ -32,6 +32,11 @@ install -D -m755 "$HERE/src/system/first-login.sh" $P/usr/share/potato/first-log
 install -D -m755 "$HERE/src/system/update-check.sh" $P/usr/share/potato/update-check.sh
 install -D -m755 "$HERE/src/system/potato-update" $P/usr/bin/potato-update
 sed -i "s|@REPO@|$REPO|" $P/usr/bin/potato-update
+T=$P/usr/share/plymouth/themes/potato
+mkdir -p $T $P/etc/default/grub.d
+cp "$HERE"/src/system/plymouth/potato.{plymouth,script} $T/
+for n in logo track fill; do cp $B/art/splash-$n.png $T/$n.png; done
+printf 'GRUB_DISTRIBUTOR="Potato"\nGRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=0 systemd.show_status=false vt.global_cursor_default=0"\n' > $P/etc/default/grub.d/99-potato.cfg
 mkdir -p $P/etc/xdg/autostart $P/usr/share/applications $P/etc/apt/apt.conf.d $P/DEBIAN
 desk() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=/usr/share/potato/logo.png\n%s\n' "$2" "$3" "$4" > "$1"; }
 desk $P/etc/xdg/autostart/potato-first-login.desktop "Potato setup" /usr/share/potato/first-login.sh "NoDisplay=true"
@@ -43,12 +48,20 @@ cat > $P/DEBIAN/postinst <<P
 #!/bin/sh
 f=/usr/lib/os-release
 if grep -q '^ID=potato' \$f 2>/dev/null; then
-  sed -i -e 's/^VERSION_ID=.*/VERSION_ID="$VERSION"/' -e 's/^VERSION=.*/VERSION="$VERSION (Kumpir)"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Potato $VERSION (Kumpir)"/' \$f
+  sed -i -e 's/^VERSION_ID=.*/VERSION_ID="$VERSION"/' -e 's/^VERSION=.*/VERSION="$VERSION"/' -e 's/^PRETTY_NAME=.*/PRETTY_NAME="Potato $VERSION"/' \$f
+fi
+t=/usr/share/plymouth/themes/potato/potato.plymouth
+update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \$t 200
+update-alternatives --set default.plymouth \$t
+# on an installed system (an update), apply the boot screen now
+if [ -d /run/systemd/system ] && ! grep -q boot=casper /proc/cmdline; then
+  update-initramfs -u || true
+  if [ -f /boot/grub/grub.cfg ]; then update-grub || true; fi
 fi
 exit 0
 P
 chmod 755 $P/DEBIAN/postinst
-deb potato-system "curl, zenity, libarchive-tools" "Potato desktop branding and Potato Update"
+deb potato-system "curl, zenity, libarchive-tools, plymouth, plymouth-themes" "Potato desktop branding and Potato Update"
 
 # potatomc: official Prism Launcher build + our launcher entry and background
 M=$B/pkg/potatomc

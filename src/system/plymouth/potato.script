@@ -1,0 +1,39 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+logo = Image("logo.png");
+track = Image("track.png");
+fill = Image("fill.png");
+w = track.GetWidth();
+h = track.GetHeight();
+x = Window.GetX() + Window.GetWidth() / 2;
+y = Window.GetY() + Window.GetHeight() / 2;
+
+logo_sprite = Sprite(logo);
+logo_sprite.SetPosition(x - logo.GetWidth() / 2, y - logo.GetHeight() / 2 - 50, 1);
+track_sprite = Sprite(track);
+track_sprite.SetPosition(x - w / 2, y + logo.GetHeight() / 2, 1);
+fill_sprite = Sprite();
+fill_sprite.SetPosition(x - w / 2, y + logo.GetHeight() / 2, 2);
+
+shown = 0;
+ticks = 0;
+boot = 0;
+fun on_progress(duration, progress) {
+  global.boot = progress;
+}
+fun on_refresh() {
+  global.ticks++;
+  # follows real boot progress, but keeps creeping on slow machines
+  target = global.ticks / (global.ticks + 900);
+  if (global.boot > target) target = global.boot;
+  if (target > 1) target = 1;
+  if (target > global.shown) global.shown += (target - global.shown) * 0.1;
+  px = Math.Int(w * global.shown);
+  if (px > 0) fill_sprite.SetImage(fill.Scale(px, h));
+}
+Plymouth.SetBootProgressFunction(on_progress);
+Plymouth.SetRefreshFunction(on_refresh);
+# no text on the boot screen
+fun quiet_text(text) { }
+Plymouth.SetMessageFunction(quiet_text);

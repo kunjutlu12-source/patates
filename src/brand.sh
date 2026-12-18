@@ -6,10 +6,10 @@ S=/usr/share/potato; mkdir -p $S
 # identity
 dpkg-divert --add --rename --divert /usr/lib/os-release.ubuntu /usr/lib/os-release
 cat > /usr/lib/os-release <<X
-PRETTY_NAME="Potato @VERSION@ (Kumpir)"
+PRETTY_NAME="Potato @VERSION@"
 NAME="Potato"
 VERSION_ID="@VERSION@"
-VERSION="@VERSION@ (Kumpir)"
+VERSION="@VERSION@"
 VERSION_CODENAME=noble
 ID=potato
 ID_LIKE="ubuntu debian"
@@ -20,13 +20,12 @@ cat > /etc/lsb-release <<X
 DISTRIB_ID=Potato
 DISTRIB_RELEASE=@VERSION@
 DISTRIB_CODENAME=noble
-DISTRIB_DESCRIPTION="Potato @VERSION@ (Kumpir)"
+DISTRIB_DESCRIPTION="Potato @VERSION@"
 X
 printf 'Potato @VERSION@ \\n \\l\n\n' > /etc/issue
 echo potato > /etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 potato\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
 rm -f /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news
-echo 'GRUB_DISTRIBUTOR="Potato"' > /etc/default/grub.d/99-potato.cfg
 cat > /etc/casper.conf <<X
 export USERNAME="potato"
 export USERFULLNAME="Potato Live"
@@ -311,7 +310,8 @@ cat > $M/grubcfg.conf <<X
 overwrite: false
 keepDistributor: true
 defaults:
-  GRUB_TIMEOUT: 5
+  GRUB_TIMEOUT: 3
+  GRUB_TIMEOUT_STYLE: "hidden"
   GRUB_DEFAULT: "saved"
   GRUB_DISABLE_SUBMENU: true
   GRUB_DISABLE_RECOVERY: true

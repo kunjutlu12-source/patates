@@ -33,3 +33,6 @@ runin potatomc-starts '
   test -s $D/catpacks/potato.png
   grep -q "^BackgroundCat=potato" $D/prismlauncher.cfg
 '
+# regression test: a .disk/info on the ISO makes casper run apt-cdrom and fail
+if xorriso -indev /build/Potato-amd64.iso -find /.disk/info 2>/dev/null | grep -q info; then echo "FAIL: ISO contains .disk/info"; exit 1; fi
+echo "PASS: no apt-cdrom trigger on ISO"

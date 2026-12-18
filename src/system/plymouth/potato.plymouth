@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Potato
+Description=Potato logo with a progress bar
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/potato
+ScriptFile=/usr/share/plymouth/themes/potato/potato.script
