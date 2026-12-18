@@ -37,6 +37,9 @@ mkdir -p $T $P/etc/default/grub.d
 cp "$HERE"/src/system/plymouth/potato.{plymouth,script} $T/
 for n in logo track fill; do cp $B/art/splash-$n.png $T/$n.png; done
 printf 'GRUB_DISTRIBUTOR="Potato"\nGRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=0 systemd.show_status=false vt.global_cursor_default=0"\n' > $P/etc/default/grub.d/99-potato.cfg
+# Ubuntu's 50-ubuntu.conf starts the GNOME session; Potato only has XFCE, so GNOME crashed on login
+mkdir -p $P/etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nuser-session=xfce\nautologin-session=xfce\n' > $P/etc/lightdm/lightdm.conf.d/99-potato.conf
 mkdir -p $P/etc/xdg/autostart $P/usr/share/applications $P/etc/apt/apt.conf.d $P/DEBIAN
 desk() { printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nIcon=/usr/share/potato/logo.png\n%s\n' "$2" "$3" "$4" > "$1"; }
 desk $P/etc/xdg/autostart/potato-first-login.desktop "Potato setup" /usr/share/potato/first-login.sh "NoDisplay=true"
