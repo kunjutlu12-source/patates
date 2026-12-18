@@ -4,7 +4,7 @@
 set -euxo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 export VERSION=$(cat "$HERE/VERSION")
-REPO=${GITHUB_REPOSITORY:-kunjutlu12-source/Potato}
+REPO=${GITHUB_REPOSITORY:-kunjutlu12-source/patates}
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub-common mtools dosfstools librsvg2-bin fonts-dejavu-core
