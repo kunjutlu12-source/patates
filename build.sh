@@ -97,6 +97,7 @@ for f in $B/art/opt-*.png; do n=$(basename $f); cp $f $I/img/${n#opt-}; done
 mv $R/usr/share/potato/install-potato.desktop $I/
 cp $B/art/logo.png $R/etc/calamares/branding/potato/logo.png
 install -D -m755 "$HERE/src/installer/extras-run" $R/usr/lib/potato-extras/run
+install -D -m755 "$HERE/src/installer/find-medium" $R/usr/lib/potato-extras/find-medium
 install -m644 "$HERE/src/installer/potato-extras.service" $R/etc/systemd/system/
 mkdir -p $R/etc/systemd/system/multi-user.target.wants
 ln -sf ../potato-extras.service $R/etc/systemd/system/multi-user.target.wants/

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Finds the Potato install medium and makes it available at /cdrom.
+F=casper/filesystem.squashfs
+ok() { [ -f "/cdrom/$F" ]; }
+ok && exit 0
+echo "potato: /cdrom/$F not found, looking for the install medium" >&2
+for d in /run/live/medium /lib/live/mount/medium /media/*/* /run/media/*/* /mnt/*; do
+  if [ -f "$d/$F" ]; then mkdir -p /cdrom; mount --bind "$d" /cdrom && ok && { echo "potato: using $d" >&2; exit 0; }; fi
+done
+for dev in $(blkid -t LABEL=POTATO -o device 2>/dev/null) /dev/sr0 /dev/sr1 /dev/cdrom; do
+  [ -b "$dev" ] || continue
+  mkdir -p /cdrom
+  mountpoint -q /cdrom || mount -o ro "$dev" /cdrom 2>/dev/null
+  ok && { echo "potato: mounted $dev at /cdrom" >&2; exit 0; }
+  mountpoint -q /cdrom && umount /cdrom 2>/dev/null
+done
+echo "potato: could not find the Potato ISO. In the VM make sure the ISO is still attached to the virtual CD drive (Live CD/DVD ticked), then restart the install." >&2
+exit 1

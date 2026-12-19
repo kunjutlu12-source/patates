@@ -98,6 +98,7 @@ instances:
 - { id: potatomc, module: packagechooser, config: packagechooser-potatomc.conf }
 - { id: tools,    module: packagechooser, config: packagechooser-tools.conf }
 - { id: cleanup,  module: shellprocess,   config: shellprocess-cleanup.conf }
+- { id: medium,   module: shellprocess,   config: shellprocess-medium.conf }
 sequence:
 - show:
   - welcome
@@ -112,6 +113,7 @@ sequence:
 - exec:
   - partition
   - mount
+  - shellprocess@medium
   - unpackfs
   - machineid
   - fstab
@@ -246,6 +248,14 @@ initialSwapChoice: file
 defaultFileSystemType: "ext4"
 availableFileSystemTypes: [ "ext4", "btrfs" ]
 enableLuksAutomatedPartitioning: false
+X
+cat > $M/shellprocess-medium.conf <<'X'
+---
+# Makes sure the Potato ISO is available at /cdrom before files are copied.
+dontChroot: true
+timeout: 120
+script:
+  - "/usr/lib/potato-extras/find-medium"
 X
 cat > $M/unpackfs.conf <<X
 ---

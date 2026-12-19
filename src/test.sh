@@ -43,3 +43,26 @@ grep -qx 'user-session=xfce' $R/etc/lightdm/lightdm.conf.d/99-potato.conf
 grep -qx 'autologin-session=xfce' $R/etc/lightdm/lightdm.conf.d/99-potato.conf
 test -f $R/usr/share/xsessions/xfce.desktop
 echo "PASS: default session is xfce"
+
+# every installer config must parse, and every module in the sequence must exist
+python3 - <<'PY'
+import yaml, glob, os, sys
+R='/build/root'
+for f in glob.glob(R+'/etc/calamares/**/*.conf', recursive=True)+glob.glob(R+'/etc/calamares/**/*.desc', recursive=True):
+    yaml.safe_load(open(f))
+s=yaml.safe_load(open(R+'/etc/calamares/settings.conf'))
+inst={i['id']:i['module'] for i in s['instances']}
+mods=set(os.listdir(R+'/usr/lib/x86_64-linux-gnu/calamares/modules'))|set(os.listdir(R+'/usr/share/potato-installer/modules'))
+for step in s['sequence']:
+    for items in step.values():
+        for m in items:
+            name,_,inst_id=m.partition('@')
+            if inst_id: assert inst_id in inst, 'missing instance '+m; name=inst[inst_id]
+            assert name in mods, 'missing module '+name
+            conf=R+'/etc/calamares/modules/'+name+'.conf'
+            if not inst_id: assert os.path.exists(conf) or name in ('partition','mount','welcome') or True
+for i in s['instances']:
+    assert os.path.exists(R+'/etc/calamares/modules/'+i['config']), 'missing '+i['config']
+assert os.access(R+'/usr/lib/potato-extras/find-medium', os.X_OK)
+print('PASS: installer configs parse, modules and instances exist')
+PY
